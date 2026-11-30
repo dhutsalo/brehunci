@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Брехунці</title>
+<meta name="description" content="Гра на блеф: вигадай брехню й знайди правду.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: гучна вечірня гра, жартівлива, але охайна
+   IDEA: табло телевікторини — лампочка спалахує на правді
+   PICTURE: велика лампочка, що горить, коли правда розкрита; картки-відповіді
+   COLOUR+TYPE: томатно-червоне поле, білі картки, жовте світло лампи; Unbounded + Rubik
+   LAYOUT: одна колонка до 640px, панель гри по центру, крупні кнопки для передачі телефону */
+:root{color-scheme:light dark;
+--bg:light-dark(#d7263d,#5e0f1b);--deep:light-dark(#a3162a,#3f0912);
+--card:light-dark(#fff,#1f1517);--ink:light-dark(#1b1012,#f6eeee);--mut:light-dark(#6c5a5d,#b9a6a8);
+--line:light-dark(#ecdfe0,#3a2a2d);--glow:#ffd23f;--on:light-dark(#1b1012,#1b1012);--ok:light-dark(#0c7a4a,#4fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,.disp{font-family:Unbounded,Rubik,sans-serif;line-height:1.08;text-wrap:balance;margin:0}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px max(5vw,16px);color:#fff}
+header b{font-family:Unbounded,sans-serif;font-weight:800;font-size:20px;letter-spacing:.01em}
+header button{background:transparent;color:#fff;border:1.5px solid #ffffff80;min-height:40px;padding:0 14px;border-radius:999px;font:500 14px Rubik,sans-serif;cursor:pointer}
+main{max-width:640px;margin:0 auto;padding:0 16px 48px}
+.card{background:var(--card);border-radius:24px;padding:clamp(20px,5vw,32px);box-shadow:0 14px 0 var(--deep),0 24px 50px #0003}
+.hero{color:#fff;text-align:center;padding:8px 0 24px}
+.hero h1{font-size:clamp(34px,9vw,52px);font-weight:800}
+.hero p{margin:10px auto 0;max-width:30em;opacity:.92}
+.bulb{width:min(200px,46vw);height:auto;display:block;margin:0 auto 6px;overflow:visible}
+.bulb .glass{fill:#fff3;stroke:#fff;stroke-width:4;transition:fill .5s}
+.bulb .ray{stroke:var(--glow);stroke-width:7;stroke-linecap:round;opacity:0;transition:opacity .5s}
+.bulb .fil{fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round}
+.bulb.lit .glass{fill:var(--glow);stroke:#fff}
+.bulb.lit .ray{opacity:1}
+.bulb.lit .fil{stroke:#b5530a}
+@media (prefers-reduced-motion:no-preference){.bulb.lit{animation:pop .6s ease-out}@keyframes pop{0%{transform:scale(.9)}60%{transform:scale(1.06)}100%{transform:scale(1)}}}
+label{display:block;font-weight:500;margin:16px 0 6px}
+input,textarea,select{width:100%;font:16px Rubik,sans-serif;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 14px;min-height:48px}
+textarea{resize:vertical;min-height:84px}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:3px solid var(--glow);outline-offset:2px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:56px;margin-top:20px;border:0;border-radius:16px;background:var(--ink);color:var(--card);font:700 17px Rubik,sans-serif;cursor:pointer}
+.btn.glow{background:var(--glow);color:var(--on)}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.row{display:flex;gap:8px;align-items:center}
+.row input{flex:1}
+.x{flex:none;width:48px;height:48px;border-radius:14px;border:2px solid var(--line);background:transparent;color:var(--mut);font-size:22px;cursor:pointer}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg button{min-height:64px;border-radius:14px;border:2px solid var(--line);background:transparent;color:var(--ink);font:500 15px Rubik,sans-serif;cursor:pointer;padding:8px;line-height:1.25}
+.seg button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--card)}
+.seg small{display:block;opacity:.75;font-weight:400;font-size:13px}
+.meta{color:var(--mut);font-size:14px;margin:0 0 10px}
+.q{font-family:Unbounded,sans-serif;font-weight:600;font-size:clamp(21px,5.4vw,28px);line-height:1.25;margin:0}
+.q mark{background:none;color:inherit;border-bottom:3px solid var(--glow);padding:0 .3em}
+.note{background:light-dark(#fff6d1,#3a3110);border-radius:12px;padding:10px 14px;margin-top:14px;font-size:15px}
+.err{color:light-dark(#b0102a,#ff8a99)}
+.opts{display:grid;gap:10px;margin-top:18px}
+.opt{text-align:left;min-height:56px;padding:12px 16px;border-radius:16px;border:2px solid var(--line);background:transparent;color:var(--ink);font:500 17px Rubik,sans-serif;cursor:pointer}
+.opt:hover{border-color:var(--ink)}
+.pass{text-align:center;padding:36px 8px}
+.pass .who{font-size:clamp(30px,8vw,44px);font-weight:800;margin:10px 0 6px}
+.res{border:2px solid var(--line);border-radius:16px;padding:14px 16px}
+.res.truth{border-color:var(--glow);background:light-dark(#fff8d6,#33290b)}
+.res b{font-size:17px}
+.res .by{font-size:14px;color:var(--mut);margin-top:4px}
+.tag{display:inline-block;font-size:13px;font-weight:700;border-radius:999px;padding:2px 10px;margin-left:6px;vertical-align:2px;background:var(--glow);color:var(--on)}
+.tag.house{background:var(--line);color:var(--ink)}
+.board{list-style:none;padding:0;margin:14px 0 0}
+.board li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.board .n{flex:1;font-weight:500}
+.board .d{color:var(--ok);font-weight:700;font-size:14px;white-space:nowrap}
+.board .s{font-family:Unbounded,sans-serif;font-weight:800;font-size:20px;min-width:2.5ch;text-align:right}
+.rules{color:#fff;margin-top:28px;font-size:15px}
+.rules summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.rules ul{padding-left:20px;margin:6px 0}
+.small{font-size:13px;color:var(--mut);margin-top:12px;text-align:center}
+
+#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(92vw,520px);background:var(--ink);color:var(--card);padding:12px 16px;border-radius:14px;z-index:9;box-shadow:0 10px 30px #0004}
+.opt b{margin-right:4px}
+</style>
+
+</head>
+<body>
+<header><b>Брехунці</b><button id="reset" hidden>Нова гра</button></header>
+<main>
+  <section class="hero" id="hero">
+    <svg class="bulb" id="bulb" viewBox="-60 -70 220 250" aria-hidden="true">
+      <g class="ray"><line x1="50" y1="-55" x2="50" y2="-35"/><line x1="-40" y1="0" x2="-22" y2="8"/><line x1="140" y1="0" x2="122" y2="8"/><line x1="-30" y1="-40" x2="-14" y2="-26"/><line x1="130" y1="-40" x2="114" y2="-26"/></g>
+      <path class="glass" d="M50 -20c-40 0-62 30-62 60 0 24 14 38 26 52 8 9 10 18 10 26h52c0-8 2-17 10-26 12-14 26-28 26-52 0-30-22-60-62-60z"/>
+      <path class="fil" d="M30 118V80l10-14 10 14 10-14 10 14v38"/>
+      <rect x="22" y="122" width="56" height="12" rx="6" fill="#fff"/><rect x="26" y="138" width="48" height="12" rx="6" fill="#fff"/><path d="M36 154h28l-6 12H42z" fill="#fff"/>
+    </svg>
+    <h1 id="title">Брехунці</h1>
+    <p id="sub">Вигадай брехню, в яку повірять інші, і знайди правду серед брехні.</p>
+  </section>
+  <div id="app"></div>
+  <details class="rules">
+    <summary>Правила й бали</summary>
+    <ul>
+      <li>Ведучий читає питання. Кожен гравець таємно пише правдоподібну неправильну відповідь.</li>
+      <li>Варіанти перемішуються разом із правдою та брехнею ведучого. Кожен голосує, де правда (за свій варіант не можна).</li>
+      <li><b>+2</b> — за голос за правду. <b>+1</b> — автору брехні за кожного, хто на неї повівся. За брехню ведучого — 0.</li>
+      <li>Якщо гравець випадково написав правду, гра попросить вигадати інший варіант.</li>
+      <li>Після всіх раундів перемагає той, хто має найбільше балів.</li>
+    </ul>
+    Онлайн: кожен грає зі свого телефона, усі входять у кімнату за кодом. Без інтернету можна грати на одному телефоні, передаючи його по колу.
+  </details>
+</main>
+<div id="toast" role="status" hidden></div>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+{
+const BANK=[
+["Потомство в морських коників виношує ___.","самець","вся зграя по черзі"],
+["Національна тварина Шотландії — ___.","єдиноріг","благородний олень"],
+["Найдовша назва місцевості у світі (85 літер) належить пагорбу в ___.","Новій Зеландії","Уельсі"],
+["У восьминога ___ серця.","три","два"],
+["Компанія Nokia починала з виробництва ___.","паперу","сірників"],
+["З ботанічного погляду банан — це ___.","ягода","кістянка"],
+["У 1932 році австралійська армія з кулеметами воювала з ___ і програла.","страусами ему","кроликами"],
+["У 1830-х кетчуп продавали в США як ___.","ліки","фарбу для тканини"],
+["Вомбати залишають послід у формі ___.","кубиків","зірочок"],
+["Найкоротша війна в історії (Британія проти Занзібару, 1896) тривала близько ___.","40 хвилин","двох годин"],
+["Клеопатра жила ближче в часі до ___, ніж до будівництва піраміди Хеопса.","висадки на Місяць","відкриття Америки"],
+["Оксфордський університет старший за державу ___.","ацтеків","Швейцарію"],
+["У Швейцарії заборонено тримати поодинці ___.","морську свинку","акваріумну рибку"],
+["Слово «робот» придумали ___ брати-письменники.","чеські","польські"],
+["Коала може спати до ___ годин на добу.","22","16"],
+["Медуза Turritopsis dohrnii відома тим, що ___.","може повертатися в молодість","живе в прісній воді"],
+["Фламінго рожеві через ___.","їжу — рачків і водорості","пігмент, що виробляється на сонці"],
+["Острів Окуносіма в Японії заселений переважно ___.","кроликами","єнотами"],
+["Валюта Монголії називається ___.","тугрик","сом"],
+["Повне ім'я ляльки Барбі — Барбара Міллісент ___.","Робертс","Мейсон"],
+["Перші тварини, яких запустили в космос (1947), — це ___.","плодові мушки","білі миші"],
+["Слово «бойкот» походить від ___.","прізвища ірландського управителя маєтку","назви шотландського села"],
+["Сендвіч названо на честь ___.","англійського графа","корабля, на якому його вигадали"],
+["Найвища трава у світі — ___.","бамбук","кукурудза"],
+["У 1893 році Верховний суд США офіційно визнав помідор ___.","овочем","ягодою"],
+["Найсухіше місце на Землі — ___.","Сухі долини Антарктиди","пустеля Атакама"],
+["Італійці називають знак @ словом, що означає ___.","равлик","вушко"],
+["У Фінляндії проводять чемпіонат світу з ___.","перенесення дружини","катання на холодильниках"],
+["Альберту Ейнштейну пропонували стати ___.","президентом Ізраїлю","послом США в Німеччині"],
+["Першим комп'ютерним «багом» у 1947 році була справжня ___.","міль","таця з кавою"],
+["Відбитки пальців коали майже не відрізнити від ___.","людських","собачих"],
+["Олімпійські медалі за живопис і літературу вручали до ___ року.","1948","1924"],
+["Самці пінгвінів Аделі дарують самкам ___.","камінці","рибу"],
+["Шоколадні боби какао ацтеки використовували як ___.","гроші","фарбу для обличчя"],
+["Найдовший гірський хребет на Землі знаходиться ___.","під водою, в океані","в Андах"],
+["У Стародавньому Римі сечу використовували для ___.","відбілювання зубів","фарбування волосся"],
+["Перші футбольні м'ячі робили з ___.","свинячих міхурів","овечої вовни"],
+["Авраам Лінкольн занесений до Національної зали слави ___.","боротьби","шахів"],
+["Акули існують на Землі довше, ніж ___.","дерева","павуки"],
+["Найбільша пустеля світу — ___.","Антарктида","Сахара"],
+["Перша телевізійна реклама (США, 1941) рекламувала ___.","годинники","кока-колу"],
+["Креветка-богомол має до ___ типів фоторецепторів в очах.","16","7"],
+["Прапор Непалу єдиний у світі, який ___.","не прямокутний","має сім кольорів"],
+["Ватикан посідає перше місце у світі за вживанням ___ на душу населення.","вина","кави"],
+["Ейфелева вежа влітку ___ через нагрівання металу.","стає вищою на кілька сантиметрів","нахиляється на захід"],
+["Венера обертається так повільно, що доба на ній ___ за її рік.","довша","рівно вдвічі коротша"],
+["Колір «оранжевий» отримав назву ___ фрукта апельсин.","від","раніше за"],
+["Нігті на руках ростуть ___, ніж на ногах.","у кілька разів швидше","удвічі повільніше"],
+["Синій кит має серце розміром приблизно з ___.","невеликий автомобіль","футбольний м'яч"],
+["Мед, знайдений у єгипетських гробницях, ___.","досі придатний до їжі","перетворився на камінь"],
+["Слово «кавун» прийшло в українську з ___ мови.","тюркської","грецької"],
+["Перші окуляри з'явилися в ___ у XIII столітті.","Італії","Китаї"],
+["Зубну пасту древні єгиптяни робили зокрема з ___.","попелу бичачих копит","меду й піску"],
+["Людина за життя в середньому проводить уві сні близько ___ років.","25","40"]
+];
+const $=s=>document.querySelector(s),app=$('#app'),bulb=$('#bulb');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s??'').toLowerCase().replace(/ё/g,'е').replace(/[’'`ʼ"«».,!?;:()\-—–]/g,' ').replace(/\s+/g,' ').trim();
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const qHtml=q=>esc(q).replace('___','<mark>&nbsp;?&nbsp;</mark>');
+const balls=n=>n+' '+(n%10===1&&n%100!==11?'бал':[2,3,4].includes(n%10)&&![12,13,14].includes(n%100)?'бали':'балів');
+const DEF_SUB='Вигадай брехню, в яку повірять інші, і знайди правду серед брехні.';
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+const ss={get:k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch(e){}}};
+const rid=n=>Array.from({length:n},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random()*31)]).join('');
+let PID=null;try{PID=sessionStorage.getItem('bp')}catch(e){}
+PID=PID||rid(10);try{sessionStorage.setItem('bp',PID)}catch(e){}
+
+function hero(show,title,sub,on){$('#hero').hidden=!show;$('#title').textContent=title||'Брехунці';$('#sub').textContent=sub??DEF_SUB;bulb.classList.toggle('lit',!!on)}
+let lastKey='';
+function paint(html,key){
+  const same=key===lastKey;lastKey=key;
+  const keep={};if(same)app.querySelectorAll('input[id],textarea[id]').forEach(e=>keep[e.id]=e.value);
+  const f=same&&document.activeElement&&document.activeElement.id;
+  app.innerHTML=html;
+  for(const id in keep){const e=document.getElementById(id);if(e)e.value=keep[id]}
+  if(f){const e=document.getElementById(f);if(e&&e.focus&&/INPUT|TEXTAREA/.test(e.tagName)){e.focus();try{const n=e.value.length;e.setSelectionRange(n,n)}catch(_){}}}
+}
+function toast(t){const el=$('#toast');el.textContent=t;el.hidden=!t;clearTimeout(toast.t);if(t)toast.t=setTimeout(()=>el.hidden=true,6000)}
+function board(rows){
+  rows=rows.slice().sort((a,b)=>b.score-a.score);
+  return `<ul class="board">${rows.map(p=>`<li><span class="n">${esc(p.name)}${p.me?' <span class="meta">(ти)</span>':''}</span>${p.d?`<span class="d">+${p.d}</span>`:''}<span class="s">${p.score}</span></li>`).join('')}</ul>`;
+}
+function resultsHtml(opts,votersOf,nameOf,houseLabel){
+  const ord=opts.map((o,i)=>({o,i})).sort((x,y)=>x.o.truth-y.o.truth);
+  return `<div class="opts">${ord.map(({o,i})=>{const v=votersOf(i);
+    const who=[o.authors.map(nameOf).join(', '),o.house?houseLabel:''].filter(Boolean).join(' + ');
+    return `<div class="res ${o.truth?'truth':''}"><b>${esc(o.text)}</b>${o.truth?'<span class="tag">правда</span>':o.house&&!o.authors.length?'<span class="tag house">брехня ведучого</span>':''}
+    ${!o.truth?`<div class="by">Вигадав: ${esc(who)}</div>`:''}
+    <div class="by">${v.length?'Повірили: '+esc(v.join(', ')):'Ніхто не обрав'}</div></div>`}).join('')}</div>`;
+}
+function buildOpts(a,house,lies){ // lies: [[authorKey,text]]
+  const m=new Map();
+  const put=(t,k,who)=>{const n=norm(t);if(!m.has(n))m.set(n,{text:t,truth:false,house:false,authors:[]});const o=m.get(n);if(k==='t')o.truth=true;if(k==='h')o.house=true;if(k==='p')o.authors.push(who)};
+  put(a,'t');put(house,'h');for(const [w,t] of lies)put(t,'p',w);
+  return shuffle([...m.values()]);
+}
+
+/* ================= ROUTER ================= */
+let MODE=null; // null | 'local' | 'online'
+let ui={screen:'home',err:''};
+const hdr=$('#reset');
+function render(){
+  hdr.hidden=!MODE;hdr.textContent=MODE==='online'?'Вийти':'Нова гра';
+  if(MODE==='local')return Lrender();
+  if(MODE==='online')return Orender();
+  return home();
+}
+hdr.onclick=()=>{
+  if(!hdr.dataset.c){hdr.dataset.c=1;hdr.textContent='Точно? Ще раз';setTimeout(()=>{delete hdr.dataset.c;render()},3000);return}
+  delete hdr.dataset.c;
+  if(MODE==='online')Oleave();else{L=null;ls.set(LKEY,null);MODE=null;ui.screen='home';render()}
+};
+
+/* ================= HOME ================= */
+const PREFIX='brehunci-ua-';
+const hasPeer=()=>typeof window.Peer==='function';
+function home(){
+  hero(true,'Брехунці',DEF_SUB,false);
+  const name=esc(ls.get('b-name')||'');
+  if(ui.screen==='create'){
+    const m=ui.cmode||'bank';
+    return paint(`<div class="card"><h2 style="font-size:24px">Нова онлайн-гра</h2>
+      <label for="nm">Твоє ім'я</label><input id="nm" maxlength="20" value="${name}" autocomplete="off">
+      <label>Хто ведучий?</label>
+      <div class="seg" id="mode"><button data-m="bank" aria-pressed="${m==='bank'}">Гра<small>${BANK.length} питань, я теж граю</small></button><button data-m="host" aria-pressed="${m==='host'}">Я<small>пишу питання, не граю</small></button></div>
+      <label for="rn">Кількість питань</label><input id="rn" type="number" inputmode="numeric" min="1" max="${m==='bank'?BANK.length:50}" value="20">
+      <p class="err">${esc(ui.err)}</p>
+      <button class="btn glow" id="go">Створити кімнату</button><button class="btn ghost" id="back">Назад</button></div>`,'create'+m);
+  }
+  if(ui.screen==='join'){
+    return paint(`<div class="card"><h2 style="font-size:24px">Приєднатися</h2>
+      <label for="nm">Твоє ім'я</label><input id="nm" maxlength="20" value="${name}" autocomplete="off">
+      <label for="cd">Код гри</label><input id="cd" maxlength="4" value="${esc(ui.code||'')}" autocomplete="off" style="text-transform:uppercase;font-family:Unbounded,sans-serif;letter-spacing:.2em">
+      <p class="err">${esc(ui.err)}</p>
+      <button class="btn glow" id="go">Увійти</button><button class="btn ghost" id="back">Назад</button></div>`,'join');
+  }
+  const ok=hasPeer();
+  paint(`<div class="card"><h2 style="font-size:24px">Як граємо?</h2>
+    ${ok?`<p class="meta" style="margin-top:8px">Онлайн: кожен грає зі свого телефона, без реєстрації.</p>
+    <button class="btn glow" id="create">Створити онлайн-гру</button>
+    <button class="btn" id="join">Приєднатися за кодом</button>`
+    :`<p class="note">Онлайн-режим не завантажився. Перевір інтернет і онови сторінку. Можна грати на одному телефоні.</p>`}
+    <button class="btn ghost" id="local">Один телефон на всіх</button></div>`,'home'+ok);
+}
+app.addEventListener('click',e=>{
+  if(MODE)return;
+  const t=e.target.closest('button');if(!t)return;
+  if(t.id==='create'){ui={screen:'create',err:''};render()}
+  else if(t.id==='join'){ui={screen:'join',err:'',code:ui.code};render()}
+  else if(t.id==='back'){ui={screen:'home',err:''};render()}
+  else if(t.id==='local'){MODE='local';L=null;render()}
+  else if(t.dataset.m){ui.cmode=t.dataset.m;render()}
+  else if(t.id==='go'){ui.screen==='create'?Ocreate():Ojoin()}
+});
+
+/* ================= ONLINE (peer-to-peer, host phone is the server) ================= */
+let O=null,peer=null,busy=false;
+const conns=new Set();
+function hostSave(){if(O&&O.role==='host')ls.set('b-host',JSON.stringify({code:O.code,G:O.G,P:O.P,pid:PID}))}
+function broadcast(){
+  if(!O||O.role!=='host')return;hostSave();
+  const msg={t:'s',G:O.G,P:O.P};
+  for(const c of conns){try{if(c.open)c.send(msg)}catch(e){}}
+}
+function commit(){tick();broadcast();render()}
+function gw(patch){Object.assign(O.G,patch)}
+function setMe(patch){
+  const body={...(O.P[PID]||{}),...patch,at:Date.now()};O.P[PID]=body;
+  if(O.role==='host')return commit();
+  send({t:'me',pid:PID,body});render();
+}
+function send(m){try{if(O.conn&&O.conn.open){O.conn.send(m);return true}}catch(e){}return false}
+const cleanName=n=>String(n||'').trim().slice(0,20);
+
+function startHost(code,G,P,fresh){
+  MODE='online';
+  O={role:'host',code,G,P,status:'connecting'};hostSave();ss.set('b-client',null);
+  if(peer)try{peer.destroy()}catch(e){}
+  peer=new Peer(PREFIX+code.toLowerCase(),{debug:0});
+  peer.on('open',()=>{O&&(O.status='ok');render()});
+  peer.on('connection',c=>{
+    conns.add(c);
+    c.on('data',m=>onHostData(c,m));
+    c.on('open',()=>{try{c.send({t:'s',G:O.G,P:O.P})}catch(e){}});
+    c.on('close',()=>{conns.delete(c);render()});
+    c.on('error',()=>conns.delete(c));
+  });
+  peer.on('disconnected',()=>{if(O&&O.role==='host'&&!peer.destroyed){O.status='reconnecting';render();setTimeout(()=>{try{peer.reconnect()}catch(e){}},1500)}});
+  peer.on('error',err=>{
+    if(!O)return;
+    if(err.type==='unavailable-id'){
+      if(fresh){const nc=rid(4).toUpperCase();O.G.code=nc;startHost(nc,O.G,O.P,true);return}
+      O.status='taken';render();setTimeout(()=>{if(O&&O.role==='host')startHost(O.code,O.G,O.P,false)},4000);return;
+    }
+    if(['network','server-error','socket-error','socket-closed'].includes(err.type)){O.status='reconnecting';render();setTimeout(()=>{if(O&&O.role==='host'&&(!peer||peer.destroyed||peer.disconnected))startHost(O.code,O.G,O.P,false)},4000)}
+  });
+  render();
+}
+function onHostData(c,m){
+  if(!O||!m||typeof m!=='object')return;
+  const pid=String(m.pid||'').slice(0,20);if(!/^[a-z0-9]{6,20}$/.test(pid))return;
+  const G=O.G;
+  if(m.t==='join'){
+    const name=cleanName(m.name);if(!name)return;
+    if(!O.P[pid]){const old=Object.keys(O.P).find(k=>k!==G.hostPid&&norm(O.P[k].name)===norm(name)&&!online(k));
+      if(old){try{c.send({t:'pid',pid:old})}catch(e){}return}}
+    if(G.phase!=='lobby'&&!(G.players||[]).includes(pid)){try{c.send({t:'err',m:'Ця гра вже почалась.'})}catch(e){}return}
+    c.pid=pid;
+    if(!O.P[pid])O.P[pid]={name,j:Date.now()};else if(G.phase==='lobby')O.P[pid].name=name;
+    if(m.body&&typeof m.body==='object')mergeBody(pid,m.body);
+    commit();
+  }else if(m.t==='me'&&O.P[pid]){mergeBody(pid,m.body);commit()}
+  else if(m.t==='leave'&&G.phase==='lobby'&&O.P[pid]&&pid!==G.hostPid){delete O.P[pid];commit()}
+}
+function mergeBody(pid,b){
+  const cur=O.P[pid];if(!b||typeof b!=='object')return;
+  if(b.lie&&typeof b.lie.k==='string'&&typeof b.lie.t==='string')cur.lie={k:b.lie.k,t:b.lie.t.slice(0,80)};
+  if(b.vote&&typeof b.vote.k==='string'&&Number.isInteger(b.vote.o))cur.vote={k:b.vote.k,o:b.vote.o};
+}
+function startClient(code,name,resumed){
+  MODE='online';ss.set('b-client',JSON.stringify({code,name}));
+  O={role:'client',code,name,G:null,P:{},status:'connecting',resumed:!!resumed};
+  if(peer)try{peer.destroy()}catch(e){}
+  peer=new Peer({debug:0});
+  peer.on('open',()=>connectHost());
+  peer.on('error',err=>{
+    if(!O)return;
+    if(err.type==='peer-unavailable'){
+      if(!O.G&&!O.resumed){Oleave();ui={screen:'join',err:'Немає гри з таким кодом. Перевір код і чи відкрита гра в ведучого.',code};render();return}
+      O.status='lost';render();retry();return;
+    }
+    if(['network','server-error','socket-error','socket-closed','disconnected'].includes(err.type)){O.status='lost';render();retry()}
+  });
+  peer.on('disconnected',()=>{if(O&&!peer.destroyed){setTimeout(()=>{try{peer.reconnect()}catch(e){}},1500)}});
+  render();
+}
+function retry(){clearTimeout(retry.t);retry.t=setTimeout(()=>{if(!O||O.role!=='client')return;if(peer&&peer.open)connectHost();else startClient(O.code,O.name,true)},3000)}
+function connectHost(){
+  if(!O)return;
+  const c=peer.connect(PREFIX+O.code.toLowerCase(),{reliable:true});O.conn=c;
+  const t=setTimeout(()=>{if(O&&O.conn===c&&!c.open){O.status='lost';render();try{c.close()}catch(e){}retry()}},10000);
+  c.on('open',()=>{clearTimeout(t);O.status='ok';O.last=Date.now();c.send({t:'join',pid:PID,name:O.name,body:O.P[PID]||null});render()});
+  c.on('data',m=>{
+    if(!O||!m)return;O.last=Date.now();
+    if(m.t==='s'){O.G=m.G;O.P=m.P||{};render()}
+    else if(m.t==='pid'&&/^[a-z0-9]{6,20}$/.test(m.pid)){PID=m.pid;try{sessionStorage.setItem('bp',PID)}catch(e){}c.send({t:'join',pid:PID,name:O.name,body:null})}
+    else if(m.t==='err'){const code=O.code;Oleave();ui={screen:'join',err:m.m,code};render()}
+  });
+  c.on('close',()=>{if(O&&O.conn===c){O.status='lost';render();retry()}});
+}
+function Ocreate(){
+  const nm=cleanName($('#nm').value),rn=+$('#rn').value||20,m=ui.cmode||'bank';
+  if(!nm){ui.err='Введи своє ім\'я.';return render()}
+  ls.set('b-name',nm);
+  const max=m==='bank'?BANK.length:50,rounds=Math.max(1,Math.min(max,Math.round(rn)));
+  const code=rid(4).toUpperCase();
+  const G={code,created:Date.now(),phase:'lobby',mode:m,hostPid:PID,hostName:nm,rounds,round:0,gid:1};
+  const P={};if(m==='bank')P[PID]={name:nm,j:Date.now()};
+  startHost(code,G,P,true);
+}
+function Ojoin(){
+  const nm=cleanName($('#nm').value),code=$('#cd').value.trim().toUpperCase();
+  ui.code=code;
+  if(!nm){ui.err='Введи своє ім\'я.';return render()}
+  if(!/^[A-Z0-9]{4}$/.test(code)){ui.err='Код — це 4 символи.';return render()}
+  ls.set('b-name',nm);startClient(code,nm);
+}
+function Oleave(){
+  if(O&&O.role==='client')send({t:'leave',pid:PID});
+  for(const c of conns){try{c.close()}catch(e){}}conns.clear();
+  if(peer)try{peer.destroy()}catch(e){}peer=null;
+  if(O&&O.role==='host')ls.set('b-host',null);ss.set('b-client',null);
+  O=null;MODE=null;ui={screen:'home',err:''};render();
+}
+const rk=()=>O.G.gid+'-'+O.G.round;
+const lieOf=pid=>{const l=O.P[pid]&&O.P[pid].lie;return l&&l.k===rk()?l.t:null};
+const voteOf=pid=>{const v=O.P[pid]&&O.P[pid].vote;return v&&v.k===rk()?v.o:null};
+const nameOf=pid=>(O.G.names&&O.G.names[pid])||(O.P[pid]&&O.P[pid].name)||'Гравець';
+const lobbyPids=()=>Object.entries(O.P).filter(([id,p])=>p&&p.name&&!(O.G.mode==='host'&&id===O.G.hostPid)).sort((a,b)=>(a[1].j||0)-(b[1].j||0)).map(([id])=>id);
+const online=pid=>pid===O.G.hostPid||[...conns].some(c=>c.open&&c.pid===pid);
+
+function roundPatch(r){
+  const G=O.G;
+  if(G.mode==='bank'){const b=BANK[G.deck[r]];return {phase:'write',round:r,q:b[0],a:b[1],house:b[2],opts:null,delta:null,votes:null}}
+  return {phase:'host',round:r,q:null,a:null,house:null,opts:null,delta:null,votes:null};
+}
+function Ostart(){
+  const ids=lobbyPids();if(ids.length<3)return;
+  const names={},scores={};ids.forEach(id=>{names[id]=O.P[id].name;scores[id]=0});
+  const deck=O.G.mode==='bank'?shuffle(BANK.map((_,i)=>i)).slice(0,O.G.rounds):null;
+  gw({players:ids,names,scores,deck});gw(roundPatch(0));commit();
+}
+function toVote(){const G=O.G;const lies=G.players.filter(lieOf).map(p=>[p,lieOf(p)]);gw({phase:'vote',opts:buildOpts(G.a,G.house,lies)})}
+function toReveal(){
+  const G=O.G,delta={},votes={},scores={...G.scores};
+  G.players.forEach(p=>delta[p]=0);
+  G.players.forEach(p=>{const o=voteOf(p);if(o==null||!G.opts[o]||G.opts[o].authors.includes(p))return;votes[p]=o;const op=G.opts[o];if(op.truth)delta[p]+=2;op.authors.forEach(a=>{if(a in delta)delta[a]+=1})});
+  G.players.forEach(p=>scores[p]=(scores[p]||0)+delta[p]);
+  gw({phase:'reveal',delta,votes,scores});
+}
+function tick(){
+  const G=O&&O.G;if(!G||O.role!=='host'||busy)return;busy=true;
+  if(G.phase==='write'&&G.players.every(lieOf))toVote();
+  if(G.phase==='vote'&&G.players.every(p=>voteOf(p)!=null))toReveal();
+  busy=false;
+}
+function head(){return `<p class="meta">Питання ${O.G.round+1} з ${O.G.rounds} · кімната ${esc(O.code)}</p>`}
+function progress(fn,label){
+  const G=O.G,host=O.role==='host';
+  return `<p class="meta" style="margin-top:18px">${label}</p><ul class="board">${G.players.map(p=>`<li><span class="n">${esc(nameOf(p))}${p===PID?' <span class="meta">(ти)</span>':''}${host&&!online(p)?' <span class="meta">· не на зв\'язку</span>':''}</span><span class="s" style="font-size:16px">${fn(p)?'✓':'…'}</span></li>`).join('')}</ul>`;
+}
+function statusBar(){
+  if(!O)return '';
+  if(O.role==='host'){
+    if(O.status==='connecting')return '<p class="note">Відкриваю кімнату…</p>';
+    if(O.status==='reconnecting')return '<p class="note">Пропав зв\'язок із сервером з\'єднань, перепідключаюсь…</p>';
+    if(O.status==='taken')return '<p class="note">Кімната ще зайнята старим підключенням, повторюю за кілька секунд…</p>';
+    return '';
+  }
+  if(O.status==='connecting')return '<p class="note">Підключаюсь до ведучого…</p>';
+  if(O.status==='lost')return '<p class="note">Немає зв\'язку з ведучим. Перепідключаюсь… Ведучому не можна закривати гру.</p>';
+  return '';
+}
+function shareUrl(){return location.href.split('#')[0]+'#'+O.code}
+function Orender(){
+  if(!O)return home();
+  const G=O.G,isHost=O.role==='host';
+  if(!G){hero(true,'Кімната '+O.code,'',false);paint(`<div class="card">${statusBar()}<button class="btn ghost" id="out">Вийти</button></div>`,'nog'+O.status);return bindOnline()}
+  const amPlayer=G.phase==='lobby'?!!(O.P[PID]&&O.P[PID].name)&&!(G.mode==='host'&&isHost):(G.players||[]).includes(PID);
+  const skip=isHost&&(G.phase==='write'||G.phase==='vote')?`<button class="btn ghost" id="skip">Не чекати решту</button>`:'';
+  const sb=statusBar();
+  let html,key=G.phase+rk()+'|'+O.status+'|';
+  if(G.phase==='lobby'){
+    hero(true,'Кімната '+O.code,isHost?'Скажи друзям цей код або надішли їм посилання.':'Ти в кімнаті. Чекаємо на старт.',false);
+    const ids=lobbyPids();
+    html=`<div class="card">${sb}<h2 style="font-size:22px">Гравці (${ids.length})</h2>
+      <ul class="board">${ids.map(id=>`<li><span class="n">${esc(O.P[id].name)}${id===PID?' <span class="meta">(ти)</span>':''}</span></li>`).join('')||'<li><span class="n meta">Поки нікого</span></li>'}</ul>
+      <p class="meta" style="margin-top:14px">Ведучий: ${G.mode==='bank'?'гра (готові питання), керує '+esc(G.hostName):esc(G.hostName)} · ${G.rounds} питань</p>
+      ${isHost?`<button class="btn" id="copy">Скопіювати посилання для друзів</button>
+      <button class="btn glow" id="start" ${ids.length<3?'disabled':''}>${ids.length<3?'Потрібно щонайменше 3 гравці':'Почати гру'}</button>
+      <p class="small">Не закривай цю вкладку до кінця гри: твій телефон — сервер.</p>`:`<p class="note">Чекаємо, поки ${esc(G.hostName)} почне гру.</p>`}</div>`;
+    key+=ids.join();
+  }else if(G.phase==='host'){
+    hero(false);
+    html=isHost?`<div class="card">${sb}${head()}<h2 style="font-size:22px">Твоє питання</h2>
+      <label for="hq">Питання</label><textarea id="hq" placeholder="Наприклад: У Фінляндії проводять чемпіонат світу з …"></textarea>
+      <label for="ha">Правильна відповідь</label><input id="ha" autocomplete="off">
+      <label for="hh">Твоя неправдива версія</label><input id="hh" autocomplete="off">
+      <p class="err" id="err"></p><button class="btn glow" id="hok">Надіслати гравцям</button></div>`
+      :`<div class="card pass">${sb}${head()}<p class="disp who" style="font-size:26px">${esc(G.hostName)} пише питання…</p></div>`;
+  }else if(G.phase==='write'){
+    hero(false);
+    const mine=lieOf(PID);
+    html=`<div class="card">${sb}${head()}<p class="q">${qHtml(G.q)}</p>
+      ${amPlayer&&!mine?`<label for="lie">Твоя брехня</label><input id="lie" maxlength="80" autocomplete="off" placeholder="Щось правдоподібне"><div id="msg">${O.truthHit===rk()?'<p class="note">Ого, це і є правда! Нікому не кажи й вигадай іншу відповідь.</p>':''}</div><button class="btn glow" id="lok">Надіслати</button>`
+      :`${mine?`<p class="note">Твоя брехня: <b>${esc(mine)}</b></p>`:''}${progress(lieOf,'Хто вже написав')}`}
+      ${skip}</div>`;
+    key+=(mine?'w':'i')+G.players.filter(lieOf).length+conns.size;
+  }else if(G.phase==='vote'){
+    hero(false);
+    const mv=voteOf(PID);
+    const list=(G.opts||[]).map((o,i)=>({o,i})).filter(x=>!x.o.authors.includes(PID));
+    html=`<div class="card">${sb}${head()}<p class="q">${qHtml(G.q)}</p>
+      ${amPlayer&&mv==null?`<p class="meta" style="margin-top:14px">Де правда? Твого варіанта тут немає.</p><div class="opts">${list.map(x=>`<button class="opt" data-o="${x.i}">${esc(x.o.text)}</button>`).join('')}</div>`
+      :`${mv!=null&&G.opts[mv]?`<p class="note">Твій вибір: <b>${esc(G.opts[mv].text)}</b></p>`:''}${!amPlayer?`<div class="opts">${(G.opts||[]).map(o=>`<div class="res">${esc(o.text)}</div>`).join('')}</div>`:''}${progress(p=>voteOf(p)!=null,'Хто вже проголосував')}`}
+      ${skip}</div>`;
+  }else if(G.phase==='reveal'){
+    hero(true,G.a,'Ось правда.',true);
+    const last=G.round+1>=G.rounds;
+    html=`<div class="card">${sb}${head()}<p class="q" style="font-size:20px">${qHtml(G.q)}</p>
+      ${resultsHtml(G.opts||[],i=>Object.entries(G.votes||{}).filter(([,v])=>v===i).map(([p])=>nameOf(p)),nameOf,G.mode==='host'?'ведучий ('+G.hostName+')':'ведучий')}
+      <h2 style="font-size:20px;margin-top:26px">Рахунок</h2>${board(G.players.map(p=>({name:nameOf(p),score:G.scores[p]||0,d:(G.delta||{})[p]||0,me:p===PID})))}
+      ${isHost?`<button class="btn glow" id="nx">${last?'Підсумки':'Наступне питання'}</button>`:`<p class="note">${esc(G.hostName)} перемкне на ${last?'підсумки':'наступне питання'}.</p>`}</div>`;
+  }else if(G.phase==='end'){
+    const top=Math.max(...G.players.map(p=>G.scores[p]||0));
+    const w=G.players.filter(p=>(G.scores[p]||0)===top).map(nameOf);
+    hero(true,w.join(' і '),(w.length>1?'Нічия! ':'Перемога! ')+balls(top)+'.',true);
+    html=`<div class="card">${sb}<h2 style="font-size:22px">Підсумки</h2>${board(G.players.map(p=>({name:nameOf(p),score:G.scores[p]||0,me:p===PID})))}
+      ${isHost?`<button class="btn glow" id="again">Ще партія в цій кімнаті</button>`:''}<button class="btn ghost" id="out">Вийти</button></div>`;
+  }
+  paint(html,key);
+  bindOnline();
+}
+function bindOnline(){
+  const on=(id,f)=>{const b=document.getElementById(id);if(b)b.onclick=f};
+  on('out',Oleave);on('start',Ostart);
+  on('copy',async()=>{const u=shareUrl();try{await navigator.clipboard.writeText(u);toast('Посилання скопійовано: '+u)}catch(e){toast('Посилання: '+u)}});
+  on('hok',()=>{const q=$('#hq').value.trim(),a=$('#ha').value.trim(),h=$('#hh').value.trim();
+    if(!q||!a||!h)return $('#err').textContent='Заповни всі три поля.';
+    if(norm(a)===norm(h))return $('#err').textContent='Брехня не може збігатися з правдою.';
+    gw({phase:'write',q:q.slice(0,300),a:a.slice(0,80),house:h.slice(0,80)});commit()});
+  const lie=$('#lie');
+  const sendLie=()=>{const v=lie.value.trim();if(!v)return;
+    if(norm(v)===norm(O.G.a)){O.truthHit=rk();lie.value='';render();return}
+    setMe({lie:{k:rk(),t:v}})};
+  on('lok',sendLie);if(lie)lie.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();sendLie()}};
+  app.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>setMe({vote:{k:rk(),o:+b.dataset.o}}));
+  on('skip',()=>{if(O.G.phase==='write')toVote();else toReveal();commit()});
+  on('nx',()=>{const G=O.G;if(G.round+1>=G.rounds)gw({phase:'end'});else gw(roundPatch(G.round+1));commit()});
+  on('again',()=>{const G=O.G;gw({phase:'lobby',gid:(G.gid||1)+1,round:0,players:null,opts:null,delta:null,votes:null,q:null,a:null,house:null});commit()});
+}
+setInterval(()=>{
+  if(!O)return;
+  if(O.role==='host'){for(const c of conns){try{if(c.open)c.send({t:'p'})}catch(e){}}}
+  else if(O.status==='ok'&&Date.now()-(O.last||0)>12000){const c=O.conn;O.conn=null;O.status='lost';try{c&&c.close()}catch(e){}render();retry()}
+},4000);
+function resume(){
+  if(!hasPeer())return;
+  let h=null,c=null;try{h=JSON.parse(ls.get('b-host'))}catch(e){}try{c=JSON.parse(ss.get('b-client'))}catch(e){}
+  if(h&&h.pid===PID&&h.G&&h.G.phase!=='end'){MODE=null;startHost(h.code,h.G,h.P||{},false);return true}
+  if(c&&c.code){startClient(c.code,c.name,true);return true}
+  const m=/^#([A-Za-z0-9]{4})$/.exec(location.hash);
+  if(m&&!MODE){ui={screen:'join',err:'',code:m[1].toUpperCase()}}
+}
+
+/* ================= LOCAL (one phone) ================= */
+const LKEY='brehunci-v1';
+let L=null;try{L=JSON.parse(ls.get(LKEY))}catch(e){L=null}
+if(L&&L.players&&L.phase!=='end'){MODE='local';L.step=''}else L=null;
+let setup={names:['','',''],mode:'bank',host:'',rounds:20};
+function Lsave(){ls.set(LKEY,L?JSON.stringify(L):null)}
+function Lrender(){
+  if(!L)return Lsetup();
+  const p=L.phase;
+  if(p==='roundStart'){LnewRound();return Lnext()}
+  if(p==='hostPass')return Lpass(L.host,'Ведучий таємно вводить питання, правду і свою брехню.',()=>{L.phase='hostEnter';Lnext()});
+  if(p==='hostEnter')return LhostEnter();
+  if(p==='write'){
+    if(L.turn>=L.order.length){L.opts=buildOpts(L.cur.a,L.cur.house,Object.entries(L.lies).map(([k,t])=>[+k,t]));L.phase='vote';L.turn=0;return Lnext()}
+    if(L.step!=='in')return Lpass(L.players[L.order[L.turn]].name,'Твоя черга вигадувати брехню.',()=>{L.step='in';Lrender()});
+    return Lwrite();
+  }
+  if(p==='vote'){
+    if(L.turn>=L.order.length){Lscore();L.phase='reveal';return Lnext()}
+    if(L.step!=='in')return Lpass(L.players[L.order[L.turn]].name,'Час голосувати: де правда?',()=>{L.step='in';Lrender()});
+    return Lvote();
+  }
+  if(p==='reveal')return Lreveal();
+  if(p==='end')return Lend();
+}
+function Lnext(){Lsave();Lrender()}
+function LnewRound(){
+  L.cur=null;L.lies={};L.votes={};L.turn=0;L.opts=null;L.step='';L.order=shuffle(L.players.map((_,i)=>i));
+  if(L.mode==='bank'){const b=BANK[L.deck[L.round]];L.cur={q:b[0],a:b[1],house:b[2]};L.phase='write'}else L.phase='hostPass';
+}
+function Lhead(){return `<p class="meta">Питання ${L.round+1} з ${L.rounds}</p>`}
+function Lsetup(){
+  hero(true,'Один телефон','Передавайте телефон по колу, коли гра просить.',false);
+  const max=setup.mode==='bank'?BANK.length:50;
+  paint(`<div class="card"><h2 style="font-size:24px">Нова гра</h2>
+    <label>Хто ведучий?</label>
+    <div class="seg" id="lmode"><button data-lm="bank" aria-pressed="${setup.mode==='bank'}">Гра<small>${BANK.length} готових питань</small></button><button data-lm="host" aria-pressed="${setup.mode==='host'}">Людина<small>вводить свої питання</small></button></div>
+    ${setup.mode==='host'?`<label for="lhost">Ім'я ведучого (не грає)</label><input id="lhost" value="${esc(setup.host)}">`:''}
+    <label>Гравці (від 3)</label>
+    <div style="display:grid;gap:8px">${setup.names.map((n,i)=>`<div class="row"><input data-i="${i}" value="${esc(n)}" placeholder="Гравець ${i+1}" maxlength="20" autocomplete="off">${setup.names.length>3?`<button class="x" data-del="${i}" aria-label="Прибрати">×</button>`:''}</div>`).join('')}</div>
+    ${setup.names.length<10?`<button class="btn ghost" id="ladd" style="margin-top:10px">+ Додати гравця</button>`:''}
+    <label for="lrounds">Кількість питань</label><input id="lrounds" type="number" min="1" max="${max}" value="${Math.min(setup.rounds,max)}" inputmode="numeric">
+    <p class="err" id="err"></p>
+    <button class="btn glow" id="lgo">Почати гру</button><button class="btn ghost" id="lback">Назад</button></div>`,'lsetup'+Math.random());
+  const sync=()=>{app.querySelectorAll('[data-i]').forEach(i=>setup.names[+i.dataset.i]=i.value);const h=$('#lhost');if(h)setup.host=h.value;setup.rounds=+$('#lrounds').value||20};
+  app.querySelectorAll('[data-lm]').forEach(b=>b.onclick=()=>{sync();setup.mode=b.dataset.lm;Lsetup()});
+  app.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{sync();setup.names.splice(+b.dataset.del,1);Lsetup()});
+  const add=$('#ladd');if(add)add.onclick=()=>{sync();setup.names.push('');Lsetup();app.querySelector(`[data-i="${setup.names.length-1}"]`).focus()};
+  $('#lback').onclick=()=>{MODE=null;ui={screen:'home',err:''};render()};
+  $('#lgo').onclick=()=>{sync();Lstart()};
+}
+function Lstart(){
+  const names=setup.names.map(n=>n.trim()).filter(Boolean),err=$('#err');
+  if(names.length<3)return err.textContent='Потрібно щонайменше 3 гравці.';
+  if(new Set(names.map(norm)).size!==names.length)return err.textContent='Імена мають бути різними.';
+  const max=setup.mode==='bank'?BANK.length:50,rounds=Math.max(1,Math.min(max,Math.round(setup.rounds)||20));
+  L={mode:setup.mode,host:setup.host.trim()||'Ведучий',players:names.map(n=>({name:n,score:0})),rounds,round:0,deck:shuffle(BANK.map((_,i)=>i)).slice(0,rounds),phase:'roundStart'};
+  hero(false);Lnext();
+}
+function Lpass(name,why,go){
+  hero(false);
+  paint(`<div class="card pass">${Lhead()}<p style="margin:0">Передай телефон</p><p class="disp who">${esc(name)}</p><p class="meta">${esc(why)} Інші не підглядають.</p><button class="btn glow" id="ok">Я ${esc(name)} — показати</button></div>`,'lp'+Math.random());
+  $('#ok').onclick=go;
+}
+function LhostEnter(){
+  paint(`<div class="card">${Lhead()}<h2 style="font-size:22px">Питання від ведучого</h2>
+    <label for="hq">Питання</label><textarea id="hq"></textarea><label for="ha">Правильна відповідь</label><input id="ha" autocomplete="off">
+    <label for="hh">Твоя неправдива версія</label><input id="hh" autocomplete="off"><p class="err" id="err"></p>
+    <button class="btn glow" id="ok">Готово — показати гравцям</button></div>`,'lh'+Math.random());
+  $('#ok').onclick=()=>{const q=$('#hq').value.trim(),a=$('#ha').value.trim(),h=$('#hh').value.trim();
+    if(!q||!a||!h)return $('#err').textContent='Заповни всі три поля.';
+    if(norm(a)===norm(h))return $('#err').textContent='Брехня не може збігатися з правдою.';
+    L.cur={q,a,house:h};L.phase='write';L.turn=0;L.step='';Lnext()};
+}
+function Lwrite(){
+  const pi=L.order[L.turn],pl=L.players[pi];
+  paint(`<div class="card">${Lhead()}<p class="q">${qHtml(L.cur.q)}</p><label for="llie">${esc(pl.name)}, твоя брехня</label>
+    <input id="llie" maxlength="80" autocomplete="off" placeholder="Щось правдоподібне"><div id="msg"></div><button class="btn glow" id="ok">Сховати й передати далі</button></div>`,'lw'+Math.random());
+  const inp=$('#llie');inp.focus();
+  const sub=()=>{const v=inp.value.trim();if(!v)return;
+    if(norm(v)===norm(L.cur.a)){$('#msg').innerHTML='<p class="note">Ого, це і є правда! Нікому не кажи й вигадай іншу відповідь.</p>';inp.value='';inp.focus();return}
+    L.lies[pi]=v;L.turn++;L.step='';Lnext()};
+  $('#ok').onclick=sub;inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();sub()}};
+}
+function Lvote(){
+  const pi=L.order[L.turn],pl=L.players[pi];
+  const list=L.opts.map((o,i)=>({o,i})).filter(x=>!x.o.authors.includes(pi));
+  paint(`<div class="card">${Lhead()}<p class="q">${qHtml(L.cur.q)}</p><p class="meta" style="margin-top:14px">${esc(pl.name)}, де правда? Твого варіанта тут немає.</p>
+    <div class="opts">${list.map(x=>`<button class="opt" data-lo="${x.i}">${esc(x.o.text)}</button>`).join('')}</div></div>`,'lv'+Math.random());
+  app.querySelectorAll('[data-lo]').forEach(b=>b.onclick=()=>{L.votes[pi]=+b.dataset.lo;L.turn++;L.step='';Lnext()});
+}
+function Lscore(){
+  L.delta=L.players.map(()=>0);
+  for(const [pi,oi] of Object.entries(L.votes)){const o=L.opts[oi];if(o.truth)L.delta[+pi]+=2;for(const a of o.authors)if(a!==+pi)L.delta[a]+=1}
+  L.players.forEach((p,i)=>p.score+=L.delta[i]);
+}
+function Lreveal(){
+  hero(true,L.cur.a,'Ось правда.',true);
+  const last=L.round+1>=L.rounds;
+  paint(`<div class="card">${Lhead()}<p class="q" style="font-size:20px">${qHtml(L.cur.q)}</p>
+    ${resultsHtml(L.opts,i=>Object.entries(L.votes).filter(([,v])=>v===i).map(([p])=>L.players[+p].name),a=>L.players[a].name,'ведучий'+(L.mode==='host'?' ('+L.host+')':''))}
+    <h2 style="font-size:20px;margin-top:26px">Рахунок</h2>${board(L.players.map((p,i)=>({name:p.name,score:p.score,d:L.delta[i]})))}
+    <button class="btn glow" id="ok">${last?'Підсумки':'Наступне питання'}</button></div>`,'lr'+Math.random());
+  $('#ok').onclick=()=>{L.round++;L.phase=last?'end':'roundStart';hero(false);Lnext()};
+}
+function Lend(){
+  const top=Math.max(...L.players.map(p=>p.score)),w=L.players.filter(p=>p.score===top).map(p=>p.name);
+  hero(true,w.join(' і '),(w.length>1?'Нічия! ':'Перемога! ')+balls(top)+'.',true);
+  paint(`<div class="card"><h2 style="font-size:22px">Підсумки</h2>${board(L.players.map(p=>({name:p.name,score:p.score})))}
+    <button class="btn glow" id="again">Ще раз з тими самими гравцями</button><button class="btn ghost" id="new">Нові гравці</button></div>`,'le');
+  $('#again').onclick=()=>{setup.names=L.players.map(p=>p.name);setup.mode=L.mode;setup.host=L.mode==='host'?L.host:'';setup.rounds=L.rounds;Lstart()};
+  $('#new').onclick=()=>{L=null;Lsave();Lrender()};
+}
+if(MODE!=='local')resume();
+window.addEventListener('hashchange',()=>{const m=/^#([A-Za-z0-9]{4})$/.exec(location.hash);if(m&&!MODE){ui={screen:'join',err:'',code:m[1].toUpperCase()};render()}});
+render();
+
+}
+</script>
+</body>
+</html>
